@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="theme-color" content="#1A4531" />
+<title>OpenFolio — Deep Legal EPUB Search</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #FAF7F2;
+    --surface: #FFFFFF;
+    --surface-var: #F1ECE1;
+    --primary: #1A4531;
+    --primary-soft: #D4E9DC;
+    --amber: #B45309;
+    --amber-soft: #FEF0D6;
+    --ink: #1C1917;
+    --muted: #57534E;
+    --border: #E0D7C6;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    line-height: 1.5;
+  }
+  .header {
+    background: linear-gradient(135deg, #1A4531 0%, #245940 100%);
+    color: #FAF7F2;
+    padding: 28px 20px 24px;
+    border-bottom: 3px solid var(--amber);
+  }
+  .container { max-width: 1100px; margin: 0 auto; padding: 0 18px; }
+  .brand-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+  .brand { font-family: 'Playfair Display', Georgia, serif; font-size: 2rem; font-weight: 700; margin: 0; letter-spacing: -0.02em; }
+  .subtitle { margin: 4px 0 0; opacity: 0.88; font-size: 0.95rem; }
+  .mode-pill {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.78rem;
+    background: rgba(255,255,255,0.14);
+    border: 1px solid rgba(255,255,255,0.28);
+    padding: 6px 12px;
+    border-radius: 999px;
+  }
+  .search-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 18px;
+    margin-top: -18px;
+    box-shadow: 0 10px 30px rgba(28, 25, 23, 0.06);
+  }
+  .search-row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .search-input {
+    flex: 1;
+    min-width: 220px;
+    padding: 13px 16px;
+    border-radius: 12px;
+    border: 1.5px solid var(--border);
+    background: var(--bg);
+    font-size: 16px;
+    font-family: inherit;
+    color: var(--ink);
+    -webkit-appearance: none;
+  }
+  .search-input:focus { outline: none; border-color: var(--primary); }
+  .btn {
+    border: none;
+    border-radius: 12px;
+    padding: 12px 20px;
+    min-height: 44px;
+    font-weight: 600;
+    font-size: 0.95rem;
+    cursor: pointer;
+    font-family: inherit;
+    transition: transform 0.1s ease, opacity 0.15s ease;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-amber { background: var(--amber); color: #fff; }
+  .btn-outline { background: var(--surface-var); color: var(--ink); border: 1px solid var(--border); }
+  .filters-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 10px;
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px dashed var(--border);
+  }
+  .filter-group label {
+    display: block;
+    font-size: 0.74rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .filter-group select {
+    width: 100%;
+    padding: 9px 10px;
+    min-height: 44px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    font-family: inherit;
+    font-size: 16px;
+    color: var(--ink);
+  }
+  .sources-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 13px;
+    border-radius: 999px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    border: 1px solid var(--border);
+    background: var(--surface-var);
+    color: var(--ink);
+    cursor: pointer;
+    user-select: none;
+  }
+  .chip.active {
+    background: var(--primary);
+    color: #fff;
+    border-color: var(--primary);
+  }
+  .section-title {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-size: 1.3rem;
+    margin: 26px 0 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .genres-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+  .genre-pill {
+    padding: 8px 14px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+    color: var(--ink);
+  }
+  .genre-pill.active {
+    background: var(--amber-soft);
+    border-color: var(--amber);
+    color: #451A03;
+  }
+  .status-bar {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.82rem;
+    color: var(--muted);
+    margin: 8px 0 14px;
+  }
+  .results-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 16px;
+    padding-bottom: 48px;
+  }
+  .book-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .book-top { display: flex; gap: 14px; }
+  .cover {
+    width: 68px;
+    height: 100px;
+    border-radius: 8px;
+    object-fit: cover;
+    background: var(--primary-soft);
+    flex-shrink: 0;
+    border: 1px solid var(--border);
+  }
+  .cover-fallback {
+    width: 68px;
+    height: 100px;
+    border-radius: 8px;
+    background: linear-gradient(155deg, #1A4531, #2D6A4F);
+    color: #FAF7F2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 6px;
+    font-family: 'Playfair Display', Georgia, serif;
+    font-size: 0.72rem;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .book-title { font-family: 'Playfair Display', Georgia, serif; font-size: 1.08rem; font-weight: 700; margin: 0 0 4px; }
+  .book-author { font-size: 0.86rem; color: var(--muted); margin: 0 0 8px; }
+  .meta-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+  .pill {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-weight: 600;
+  }
+  .pill-source { background: var(--primary-soft); color: #0D281B; }
+  .pill-format { background: var(--amber-soft); color: #451A03; }
+  .pill-size { background: var(--surface-var); color: var(--ink); border: 1px solid var(--border); }
+  .origin-line { font-size: 0.76rem; color: var(--muted); }
+  .card-actions { display: flex; gap: 8px; flex-wrap: wrap; padding-top: 8px; border-top: 1px solid var(--surface-var); }
+  .card-actions .btn { padding: 9px 13px; font-size: 0.84rem; flex: 1; justify-content: center; }
+  .preview-notice {
+    background: var(--amber-soft);
+    border: 1.5px solid var(--amber);
+    color: #451A03;
+    border-radius: 14px;
+    padding: 14px 16px;
+    margin: 16px 0 24px;
+    font-size: 0.92rem;
+  }
+  @media (max-width: 640px) {
+    .header { padding: 20px 14px 28px; }
+    .brand { font-size: 1.65rem; }
+    .container { padding: 0 12px; }
+    .search-card { padding: 14px; }
+    .search-input { min-width: 100%; }
+    .search-row .btn { flex: 1; }
+    .results-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<header class="header">
+  <div class="container brand-row">
+    <div>
+      <h1 class="brand">OpenFolio</h1>
+      <p class="subtitle">Deep Multi-Source Legal EPUB Search — Direct to Your Downloads</p>
+    </div>
+    <div class="mode-pill">STANDALONE CHROME WEB APP</div>
+  </div>
+</header>
+
+<main class="container">
+  <div id="previewNotice" class="preview-notice">
+    <strong>View-Only Preview Detected:</strong> Your email, chat, or Apple Files viewer has disabled interactive scripts for this HTML file. On a Mac/PC, save <strong>OpenFolio-Chrome.html</strong> and open it directly in <strong>Google Chrome</strong>. On <strong>iPhone Google Chrome</strong>, open the sender's Live Chrome Web Bridge link (over Wi-Fi) since iOS blocks running local HTML files from Apple Files.
+  </div>
+  <section class="search-card">
+    <div class="search-row">
+      <input id="q" class="search-input" type="search" placeholder="Search title, author, subject, or ISBN across legal EPUB archives…" />
+      <button id="searchBtn" class="btn btn-primary" onclick="runSearch()">Deep Search</button>
+      <button class="btn btn-outline" onclick="clearAll()">Reset</button>
+    </div>
+
+    <div class="filters-grid">
+      <div class="filter-group">
+        <label for="scope">Search Scope</label>
+        <select id="scope" onchange="runSearch()">
+          <option value="ALL">All Fields</option>
+          <option value="TITLE">Title Only</option>
+          <option value="AUTHOR">Author Only</option>
+          <option value="SUBJECT">Subject / Topic</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label for="language">Language</label>
+        <select id="language" onchange="runSearch()">
+          <option value="all">All Languages</option>
+          <option value="en">English (en)</option>
+          <option value="es">Spanish (es)</option>
+          <option value="fr">French (fr)</option>
+          <option value="de">German (de)</option>
+          <option value="it">Italian (it)</option>
+          <option value="pt">Portuguese (pt)</option>
+          <option value="pl">Polish (pl)</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label for="formatFilter">Format</label>
+        <select id="formatFilter" onchange="renderCurrent()">
+          <option value="ALL">All EPUB Formats</option>
+          <option value="EPUB_STANDARD">Standard EPUB</option>
+          <option value="EPUB_ILLUSTRATED">Illustrated EPUB</option>
+          <option value="EPUB_COMPACT">Compact (No Images)</option>
+          <option value="KEPUB">KEPUB</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label for="sizeFilter">File Size</label>
+        <select id="sizeFilter" onchange="renderCurrent()">
+          <option value="ANY">Any File Size</option>
+          <option value="UNDER_500KB">Under 500 KB</option>
+          <option value="UNDER_2MB">Under 2 MB</option>
+          <option value="OVER_2MB">2 MB+</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label for="sortOrder">Sort By</label>
+        <select id="sortOrder" onchange="renderCurrent()">
+          <option value="RELEVANCE">Relevance</option>
+          <option value="POPULARITY">Most Popular</option>
+          <option value="TITLE_ASC">Title A–Z</option>
+          <option value="SIZE_ASC">Smallest File Size</option>
+          <option value="SIZE_DESC">Largest File Size</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="sources-row" id="sourcesRow"></div>
+  </section>
+
+  <div class="section-title">
+    <span>Genre Deep Search</span>
+    <span style="font-family: 'Plus Jakarta Sans', sans-serif; font-size: 0.85rem; color: var(--muted);">Tap any genre to query all selected archives</span>
+  </div>
+  <div class="genres-strip" id="genresStrip"></div>
+
+  <div class="status-bar" id="statusBar">Enter a query or pick a genre to search legal EPUB repositories.</div>
+  <div class="results-grid" id="resultsGrid"></div>
+</main>
+
+<script>
+const IS_EMBEDDED = false;
+const GENRES = [{"id":"classic_fiction","name":"Classic Fiction","subtitle":"Literary canon, timeless novels & world classics","gutenbergTopic":"fiction","archiveSubject":"Fiction","openLibrarySubject":"fiction","academicQuery":"literature fiction classic"},{"id":"science_fiction","name":"Science Fiction","subtitle":"Speculative worlds, space voyages & early sci-fi","gutenbergTopic":"science fiction","archiveSubject":"Science fiction","openLibrarySubject":"science_fiction","academicQuery":"science fiction speculative"},{"id":"fantasy_myth","name":"Fantasy & Myth","subtitle":"Folklore, legends, fairy tales & heroic epics","gutenbergTopic":"fantasy","archiveSubject":"Fantasy","openLibrarySubject":"fantasy","academicQuery":"mythology folklore fantasy"},{"id":"mystery_detective","name":"Mystery & Detective","subtitle":"Whodunits, sleuths, crime & classic noir","gutenbergTopic":"detective","archiveSubject":"Detective and mystery stories","openLibrarySubject":"mystery","academicQuery":"detective mystery crime fiction"},{"id":"horror_gothic","name":"Horror & Gothic","subtitle":"Supernatural tales, gothic castles & weird fiction","gutenbergTopic":"horror","archiveSubject":"Horror tales","openLibrarySubject":"horror","academicQuery":"gothic horror supernatural"},{"id":"philosophy","name":"Philosophy & Ethics","subtitle":"Ancient wisdom, metaphysics, logic & moral theory","gutenbergTopic":"philosophy","archiveSubject":"Philosophy","openLibrarySubject":"philosophy","academicQuery":"philosophy ethics metaphysics"},{"id":"history","name":"History & Chronicles","subtitle":"Civilizations, revolutions, ancient & modern eras","gutenbergTopic":"history","archiveSubject":"History","openLibrarySubject":"history","academicQuery":"history civilization archives"},{"id":"biography","name":"Biography & Memoirs","subtitle":"Letters, diaries, autobiographies & lives","gutenbergTopic":"biography","archiveSubject":"Biography","openLibrarySubject":"biography","academicQuery":"biography autobiography memoirs"},{"id":"science_nature","name":"Science & Nature","subtitle":"Physics, astronomy, biology & natural history","gutenbergTopic":"science","archiveSubject":"Science","openLibrarySubject":"science","academicQuery":"science physics biology ecology"},{"id":"mathematics","name":"Mathematics & Logic","subtitle":"Geometry, calculus, formal logic & number theory","gutenbergTopic":"mathematics","archiveSubject":"Mathematics","openLibrarySubject":"mathematics","academicQuery":"mathematics geometry logic"},{"id":"poetry","name":"Poetry & Verse","subtitle":"Lyric collections, sonnets, epics & odes","gutenbergTopic":"poetry","archiveSubject":"Poetry","openLibrarySubject":"poetry","academicQuery":"poetry verse anthology"},{"id":"drama","name":"Drama & Plays","subtitle":"Stage plays, tragedies, comedies & librettos","gutenbergTopic":"drama","archiveSubject":"Drama","openLibrarySubject":"drama","academicQuery":"drama theater plays"},{"id":"adventure","name":"Adventure & Travel","subtitle":"Sea voyages, expeditions, maps & exploration","gutenbergTopic":"adventure","archiveSubject":"Adventure stories","openLibrarySubject":"adventure","academicQuery":"adventure travel exploration"},{"id":"romance","name":"Romance","subtitle":"Regency manners, epistolary love & classic romance","gutenbergTopic":"romance","archiveSubject":"Love stories","openLibrarySubject":"romance","academicQuery":"romance literature novel"},{"id":"psychology","name":"Psychology & Mind","subtitle":"Consciousness, cognition, behavior & psychoanalysis","gutenbergTopic":"psychology","archiveSubject":"Psychology","openLibrarySubject":"psychology","academicQuery":"psychology cognitive mind"},{"id":"economics_politics","name":"Economics & Politics","subtitle":"Political philosophy, trade, governance & law","gutenbergTopic":"politics","archiveSubject":"Political science","openLibrarySubject":"politics","academicQuery":"economics politics governance"},{"id":"art_music","name":"Art & Architecture","subtitle":"Aesthetics, painting, musicology & design history","gutenbergTopic":"art","archiveSubject":"Art","openLibrarySubject":"art","academicQuery":"art architecture musicology"},{"id":"computer_science","name":"Computing & Tech","subtitle":"Open-access computer science, AI & engineering","gutenbergTopic":"technology","archiveSubject":"Computer science","openLibrarySubject":"computer_science","academicQuery":"computer science algorithms software"}];
+const SOURCES = [
+  { id: 'GUTENBERG', name: 'Project Gutenberg', host: 'gutenberg.org' },
+  { id: 'STANDARD_EBOOKS', name: 'Standard Ebooks', host: 'standardebooks.org' },
+  { id: 'INTERNET_ARCHIVE', name: 'Internet Archive', host: 'archive.org' },
+  { id: 'OPEN_LIBRARY', name: 'Open Library', host: 'openlibrary.org' },
+  { id: 'WIKISOURCE', name: 'Wikisource', host: 'wikisource.org' },
+  { id: 'UNGLUE_IT', name: 'Unglue.it', host: 'unglue.it' },
+  { id: 'FADED_PAGE', name: 'Faded Page', host: 'fadedpage.com' },
+  { id: 'WOLNE_LEKTURY', name: 'Wolne Lektury', host: 'wolnelektury.pl' },
+  { id: 'LIBRARY_OF_CONGRESS', name: 'Lib. of Congress', host: 'loc.gov' },
+  { id: 'DOAB', name: 'DOAB Books', host: 'directory.doabooks.org' },
+  { id: 'OAPEN', name: 'OAPEN Library', host: 'library.oapen.org' },
+  { id: 'OPEN_TEXTBOOKS', name: 'Open Textbooks', host: 'open.umn.edu' }
+];
+const STANDALONE_SUPPORTED = new Set(['GUTENBERG', 'INTERNET_ARCHIVE', 'OPEN_LIBRARY', 'WIKISOURCE', 'LIBRARY_OF_CONGRESS', 'DOAB', 'OAPEN']);
+let activeSources = new Set(SOURCES.map(s => s.id));
+let activeGenre = null;
+let lastResults = [];
+let activeSearchController = null;
+let activeSearchSeq = 0;
+
+const pn = document.getElementById('previewNotice');
+if (pn) pn.style.display = 'none';
+
+function init() {
+  const sRow = document.getElementById('sourcesRow');
+  SOURCES.forEach(s => {
+    if (!IS_EMBEDDED && !STANDALONE_SUPPORTED.has(s.id)) return;
+    const chip = document.createElement('button');
+    chip.className = 'chip active';
+    chip.textContent = s.name;
+    chip.onclick = () => {
+      if (activeSources.has(s.id) && activeSources.size > 1) {
+        activeSources.delete(s.id);
+        chip.classList.remove('active');
+      } else {
+        activeSources.add(s.id);
+        chip.classList.add('active');
+      }
+      runSearch();
+    };
+    sRow.appendChild(chip);
+  });
+
+  const gStrip = document.getElementById('genresStrip');
+  GENRES.forEach(g => {
+    const btn = document.createElement('button');
+    btn.className = 'genre-pill';
+    btn.textContent = g.name;
+    btn.dataset.id = g.id;
+    btn.onclick = () => {
+      if (activeGenre && activeGenre.id === g.id) {
+        activeGenre = null;
+        btn.classList.remove('active');
+        runSearch();
+      } else {
+        document.querySelectorAll('.genre-pill').forEach(el => el.classList.remove('active'));
+        activeGenre = g;
+        btn.classList.add('active');
+        runSearch();
+      }
+    };
+    gStrip.appendChild(btn);
+  });
+
+  const qInput = document.getElementById('q');
+  qInput.addEventListener('keydown', e => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      runSearch();
+    }
+  });
+  qInput.addEventListener('search', () => {
+    runSearch();
+  });
+
+  runSearch();
+}
+
+function clearAll() {
+  document.getElementById('q').value = '';
+  activeGenre = null;
+  document.querySelectorAll('.genre-pill').forEach(el => el.classList.remove('active'));
+  document.getElementById('scope').value = 'ALL';
+  document.getElementById('language').value = 'all';
+  document.getElementById('formatFilter').value = 'ALL';
+  document.getElementById('sizeFilter').value = 'ANY';
+  document.getElementById('sortOrder').value = 'RELEVANCE';
+  runSearch();
+}
+
+function fmtBytes(bytes) {
+  if (!bytes || bytes <= 0) return 'Size pending';
+  if (bytes < 1024) return bytes + ' B';
+  if (bytes < 1048576) return (bytes / 1024).toFixed(1) + ' KB';
+  return (bytes / 1048576).toFixed(2) + ' MB';
+}
+
+function safeFilename(title, fmt) {
+  const clean = (title || 'OpenFolio_Book').replace(/[^A-Za-z0-9._\- ]/g, '').trim().replace(/\s+/g, '_').slice(0, 64) || 'OpenFolio_Book';
+  return clean + (fmt === 'KEPUB' ? '.kepub.epub' : '.epub');
+}
+
+async function runSearch() {
+  if (activeSearchController) {
+    activeSearchController.abort();
+  }
+  const controller = new AbortController();
+  activeSearchController = controller;
+  const seq = ++activeSearchSeq;
+
+  const q = document.getElementById('q').value.trim();
+  const scope = document.getElementById('scope').value;
+  const language = document.getElementById('language').value;
+  const statusBar = document.getElementById('statusBar');
+  const totalSources = IS_EMBEDDED
+    ? activeSources.size
+    : Array.from(activeSources).filter(id => STANDALONE_SUPPORTED.has(id)).length;
+  let completedSources = 0;
+
+  lastResults = [];
+  statusBar.textContent = (q ? 'Searching "' + q + '" across ' : 'Searching ') + totalSources + ' legal EPUB archives…';
+  document.getElementById('resultsGrid').innerHTML = '';
+
+  if (IS_EMBEDDED) {
+    const params = new URLSearchParams({
+      q,
+      genreId: activeGenre ? activeGenre.id : '',
+      scope,
+      language,
+      sources: Array.from(activeSources).join(','),
+      stream: '1'
+    });
+    try {
+      const resp = await fetch('/api/search?' + params.toString(), {
+        signal: controller.signal,
+        cache: 'no-store'
+      });
+      if (!resp.body || !resp.body.getReader) {
+        const data = await resp.json();
+        if (seq !== activeSearchSeq) return;
+        lastResults = data.results || [];
+        statusBar.textContent = 'Found ' + lastResults.length + ' verified legal EPUB editions' + (q ? ' for "' + q + '"' : '') + (activeGenre ? ' in ' + activeGenre.name : '') + '.';
+        renderCurrent();
+        return;
+      }
+
+      const reader = resp.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+      const seenUrls = new Set();
+
+      const processLine = (line) => {
+        if (!line.trim() || seq !== activeSearchSeq) return;
+        let msg;
+        try { msg = JSON.parse(line); } catch { return; }
+        if (msg.type === 'source') {
+          completedSources++;
+          let added = false;
+          (msg.results || []).forEach(item => {
+            if (item.downloadUrl && !seenUrls.has(item.downloadUrl)) {
+              seenUrls.add(item.downloadUrl);
+              lastResults.push(item);
+              added = true;
+            }
+          });
+          statusBar.textContent = 'Searching ' + completedSources + '/' + totalSources + ' archives • ' + lastResults.length + ' EPUBs found' + (q ? ' for "' + q + '"' : '') + '…';
+          if (added) renderCurrent();
+        } else if (msg.type === 'size') {
+          let changed = false;
+          for (const item of lastResults) {
+            if (item.id === msg.id) {
+              item.fileSizeBytes = msg.fileSizeBytes;
+              changed = true;
+            }
+          }
+          if (changed) renderCurrent();
+        } else if (msg.type === 'done') {
+          statusBar.textContent = 'Found ' + lastResults.length + ' verified legal EPUB editions' + (q ? ' for "' + q + '"' : '') + (activeGenre ? ' in ' + activeGenre.name : '') + '.';
+        }
+      };
+
+      while (true) {
+        const { value, done } = await reader.read();
+        if (seq !== activeSearchSeq) return;
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        let nlIdx;
+        while ((nlIdx = buffer.indexOf('\n')) !== -1) {
+          const line = buffer.slice(0, nlIdx);
+          buffer = buffer.slice(nlIdx + 1);
+          processLine(line);
+        }
+      }
+      if (buffer.trim()) processLine(buffer);
+      if (seq === activeSearchSeq) {
+        statusBar.textContent = 'Found ' + lastResults.length + ' verified legal EPUB editions' + (q ? ' for "' + q + '"' : '') + (activeGenre ? ' in ' + activeGenre.name : '') + '.';
+        if (lastResults.length === 0) renderCurrent();
+      }
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+      if (seq !== activeSearchSeq) return;
+      statusBar.textContent = 'Search error: ' + err.message;
+    }
+  } else {
+    try {
+      const seenUrls = new Set();
+      await searchStandaloneFromBrowser(q, activeGenre, scope, language, controller.signal, (items) => {
+        if (seq !== activeSearchSeq) return;
+        completedSources++;
+        let added = false;
+        items.forEach(item => {
+          if (item.downloadUrl && !seenUrls.has(item.downloadUrl)) {
+            seenUrls.add(item.downloadUrl);
+            lastResults.push(item);
+            added = true;
+          }
+        });
+        statusBar.textContent = 'Searching ' + completedSources + '/' + totalSources + ' archives • ' + lastResults.length + ' EPUBs found' + (q ? ' for "' + q + '"' : '') + '…';
+        if (added) renderCurrent();
+      });
+      if (seq !== activeSearchSeq) return;
+      statusBar.textContent = 'Found ' + lastResults.length + ' legal EPUB editions' + (q ? ' for "' + q + '"' : '') + (activeGenre ? ' in ' + activeGenre.name : '') + '.';
+      if (lastResults.length === 0) renderCurrent();
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+      if (seq !== activeSearchSeq) return;
+      statusBar.textContent = 'Search error: ' + err.message;
+    }
+  }
+}
+
+async function searchStandaloneFromBrowser(q, genre, scope, language, signal, onSourceDone) {
+  const jobs = [];
+  if (activeSources.has('GUTENBERG')) jobs.push(fetchGutendex(q, genre, language, signal));
+  if (activeSources.has('INTERNET_ARCHIVE')) jobs.push(fetchInternetArchive(q, genre, scope, language, signal));
+  if (activeSources.has('OPEN_LIBRARY')) jobs.push(fetchOpenLibrary(q, genre, scope, signal));
+  if (activeSources.has('WIKISOURCE')) jobs.push(fetchWikisource(q, genre, language, signal));
+  if (activeSources.has('LIBRARY_OF_CONGRESS')) jobs.push(fetchLibraryOfCongress(q, genre, signal));
+  if (activeSources.has('DOAB')) jobs.push(fetchDSpace('DOAB Books', 'directory.doabooks.org', 'https://directory.doabooks.org', q, genre, signal));
+  if (activeSources.has('OAPEN')) jobs.push(fetchDSpace('OAPEN Library', 'library.oapen.org', 'https://library.oapen.org', q, genre, signal));
+  await Promise.allSettled(jobs.map(p => p.then(items => { onSourceDone(items || []); }).catch(() => { onSourceDone([]); })));
+}
+
+async function fetchWikisource(q, genre, lang, signal) {
+  const l = (!lang || lang === 'all') ? 'en' : lang.slice(0, 2);
+  const term = [q, genre ? genre.gutenbergTopic : ''].filter(Boolean).join(' ') || 'literature';
+  const res = await fetch('https://' + l + '.wikisource.org/w/api.php?action=query&list=search&srsearch=' + encodeURIComponent(term) + '&srnamespace=0&srlimit=10&format=json&origin=*', { signal });
+  const data = await res.json();
+  return ((data.query && data.query.search) || []).map(item => {
+    const slug = encodeURIComponent(item.title.replace(/ /g, '_'));
+    return {
+      title: item.title,
+      author: 'Wikisource Edition',
+      sourceName: 'Wikisource',
+      originHost: l + '.wikisource.org',
+      originPageUrl: 'https://' + l + '.wikisource.org/wiki/' + slug,
+      downloadUrl: 'https://ws-export.wmcloud.org/?format=epub&lang=' + l + '&page=' + slug,
+      formatLabel: 'EPUB',
+      fileSizeBytes: null,
+      coverUrl: null,
+      downloadCount: 0
+    };
+  });
+}
+
+async function fetchLibraryOfCongress(q, genre, signal) {
+  const term = [q, genre ? genre.gutenbergTopic : ''].filter(Boolean).join(' ') || 'classic literature';
+  const res = await fetch('https://www.loc.gov/books/?q=' + encodeURIComponent(term) + '&fa=access-restricted:false&fo=json&c=12', { signal });
+  const data = await res.json();
+  return (data.results || []).map(item => {
+    const resources = item.resources || [];
+    let epubUrl = null;
+    for (const r of resources) {
+      if (r.epub) { epubUrl = r.epub; break; }
+      const f = (r.files || []).find(x => (x.url && x.url.endsWith('.epub')) || (x.mimetype && x.mimetype.includes('epub')));
+      if (f) { epubUrl = f.url; break; }
+    }
+    if (!epubUrl) return null;
+    return {
+      title: item.title,
+      author: (item.contributor || []).join(', ') || 'Library of Congress',
+      sourceName: 'Library of Congress',
+      originHost: 'loc.gov',
+      originPageUrl: item.id || 'https://www.loc.gov/books/',
+      downloadUrl: epubUrl,
+      formatLabel: 'EPUB',
+      fileSizeBytes: null,
+      coverUrl: (item.image_url && item.image_url[0]) || null,
+      downloadCount: 0
+    };
+  }).filter(Boolean);
+}
+
+async function fetchGutendex(q, genre, lang, signal) {
+  const p = new URLSearchParams({ mime_type: 'application/epub' });
+  if (q) p.set('search', q);
+  if (genre) p.set('topic', genre.gutenbergTopic);
+  if (lang && lang !== 'all') p.set('languages', lang);
+  const res = await fetch('https://gutendex.com/books?' + p.toString(), { signal });
+  const data = await res.json();
+  return (data.results || []).slice(0, 14).map(b => {
+    const epubUrl = b.formats && b.formats['application/epub+zip'];
+    if (!epubUrl) return null;
+    const fmt = epubUrl.includes('.epub3.images') ? 'EPUB3 (Illustrated)' : epubUrl.includes('.noimages') ? 'EPUB (No Images)' : 'EPUB';
+    return {
+      title: b.title,
+      author: (b.authors || []).map(a => a.name).join(', ') || 'Unknown Author',
+      sourceName: 'Project Gutenberg',
+      originHost: 'gutenberg.org',
+      originPageUrl: 'https://www.gutenberg.org/ebooks/' + b.id,
+      downloadUrl: epubUrl,
+      formatLabel: fmt,
+      fileSizeBytes: null,
+      coverUrl: b.formats['image/jpeg'] || null,
+      downloadCount: b.download_count || 0
+    };
+  }).filter(Boolean);
+}
+
+async function fetchInternetArchive(q, genre, scope, lang, signal) {
+  const parts = ['mediatype:(texts)', 'format:(EPUB)'];
+  if (q) {
+    const clean = q.replace(/"/g, '');
+    parts.push(scope === 'TITLE' ? 'title:(' + clean + ')' : scope === 'AUTHOR' ? 'creator:(' + clean + ')' : scope === 'SUBJECT' ? 'subject:(' + clean + ')' : '(' + clean + ')');
+  }
+  if (genre) parts.push('subject:("' + genre.archiveSubject + '")');
+  if (lang && lang !== 'all') parts.push('language:(' + lang + ')');
+  const url = 'https://archive.org/advancedsearch.php?q=' + encodeURIComponent(parts.join(' AND ')) + '&fl[]=identifier,title,creator,downloads&sort[]=downloads+desc&rows=8&output=json';
+  const res = await fetch(url, { signal });
+  const data = await res.json();
+  const docs = (data.response && data.response.docs) || [];
+  const enriched = await Promise.all(docs.map(async d => {
+    try {
+      const mRes = await fetch('https://archive.org/metadata/' + d.identifier + '/files', { signal });
+      const mData = await mRes.json();
+      const epubFile = (mData.result || []).find(f => f.name && f.name.toLowerCase().endsWith('.epub'));
+      if (!epubFile) return null;
+      return {
+        title: d.title,
+        author: Array.isArray(d.creator) ? d.creator.join(', ') : (d.creator || 'Unknown Author'),
+        sourceName: 'Internet Archive',
+        originHost: 'archive.org',
+        originPageUrl: 'https://archive.org/details/' + d.identifier,
+        downloadUrl: 'https://archive.org/download/' + d.identifier + '/' + encodeURIComponent(epubFile.name),
+        formatLabel: 'EPUB',
+        fileSizeBytes: epubFile.size ? Number(epubFile.size) : null,
+        coverUrl: 'https://archive.org/services/img/' + d.identifier,
+        downloadCount: d.downloads || 0
+      };
+    } catch { return null; }
+  }));
+  return enriched.filter(Boolean);
+}
+
+async function fetchOpenLibrary(q, genre, scope, signal) {
+  const p = new URLSearchParams({ has_fulltext: 'true', limit: '10', fields: 'key,title,author_name,cover_i,ia,public_scan_b,ebook_access' });
+  if (q) p.set(scope === 'TITLE' ? 'title' : scope === 'AUTHOR' ? 'author' : scope === 'SUBJECT' ? 'subject' : 'q', q);
+  if (genre) p.set('subject', genre.openLibrarySubject);
+  const res = await fetch('https://openlibrary.org/search.json?' + p.toString(), { signal });
+  const data = await res.json();
+  const docs = (data.docs || []).filter(d => (d.public_scan_b || d.ebook_access === 'public') && d.ia && d.ia.length).slice(0, 5);
+  const enriched = await Promise.all(docs.map(async d => {
+    try {
+      const iaId = d.ia[0];
+      const mRes = await fetch('https://archive.org/metadata/' + iaId + '/files', { signal });
+      const mData = await mRes.json();
+      const epubFile = (mData.result || []).find(f => f.name && f.name.toLowerCase().endsWith('.epub'));
+      if (!epubFile) return null;
+      return {
+        title: d.title,
+        author: (d.author_name || []).join(', ') || 'Unknown Author',
+        sourceName: 'Open Library',
+        originHost: 'openlibrary.org',
+        originPageUrl: 'https://openlibrary.org' + d.key,
+        downloadUrl: 'https://archive.org/download/' + iaId + '/' + encodeURIComponent(epubFile.name),
+        formatLabel: 'EPUB',
+        fileSizeBytes: epubFile.size ? Number(epubFile.size) : null,
+        coverUrl: d.cover_i ? 'https://covers.openlibrary.org/b/id/' + d.cover_i + '-M.jpg' : null,
+        downloadCount: 0
+      };
+    } catch { return null; }
+  }));
+  return enriched.filter(Boolean);
+}
+
+async function fetchDSpace(sourceName, host, baseUrl, q, genre, signal) {
+  const term = [q, genre ? genre.academicQuery : ''].filter(Boolean).join(' ') || 'open access';
+  const res = await fetch(baseUrl + '/rest/search?query=' + encodeURIComponent(term) + '&expand=bitstreams,metadata&limit=12', { signal });
+  const items = await res.json();
+  return (items || []).map(item => {
+    const epub = (item.bitstreams || []).find(b => (b.mimeType && b.mimeType.includes('epub')) || (b.name && b.name.toLowerCase().endsWith('.epub')));
+    if (!epub) return null;
+    const authors = (item.metadata || []).filter(m => m.key && m.key.includes('author')).map(m => m.value);
+    return {
+      title: item.name,
+      author: authors.join(', ') || 'Academic Author',
+      sourceName,
+      originHost: host,
+      originPageUrl: item.handle ? baseUrl + '/handle/' + item.handle : baseUrl,
+      downloadUrl: epub.retrieveLink.startsWith('http') ? epub.retrieveLink : baseUrl + epub.retrieveLink,
+      formatLabel: 'EPUB',
+      fileSizeBytes: epub.sizeBytes || null,
+      coverUrl: null,
+      downloadCount: 0
+    };
+  }).filter(Boolean);
+}
+
+function jsRelevanceScore(item, lowerQ) {
+  if (!lowerQ) return 0;
+  const title = (item.title || '').toLowerCase();
+  const author = (item.author || '').toLowerCase();
+  let score = 0;
+  if (title === lowerQ) score += 10000;
+  else if (title.startsWith(lowerQ)) score += 5000;
+  else if (title.includes(lowerQ)) score += 2500;
+  if (author === lowerQ) score += 4000;
+  else if (author.includes(lowerQ)) score += 1800;
+  const tokens = lowerQ.split(/\s+/).filter(t => t.length >= 2);
+  let matched = 0;
+  tokens.forEach(t => {
+    if (title.includes(t)) { score += 300; matched++; }
+    if (author.includes(t)) score += 220;
+  });
+  if (tokens.length && matched === tokens.length) score += 1500;
+  if (item.fileSizeBytes) score += 40;
+  score += Math.min(item.downloadCount || 0, 50000) / 100;
+  return score;
+}
+
+function renderCurrent() {
+  const fmtFilter = document.getElementById('formatFilter').value;
+  const sizeFilter = document.getElementById('sizeFilter').value;
+  const sortOrder = document.getElementById('sortOrder').value;
+  const lowerQ = document.getElementById('q').value.trim().toLowerCase();
+
+  let list = lastResults.filter(item => {
+    if (fmtFilter === 'EPUB_ILLUSTRATED' && !item.formatLabel.includes('Illustrated')) return false;
+    if (fmtFilter === 'EPUB_COMPACT' && !item.formatLabel.includes('No Images')) return false;
+    if (fmtFilter === 'KEPUB' && item.formatLabel !== 'KEPUB') return false;
+    if (sizeFilter === 'UNDER_500KB' && (!item.fileSizeBytes || item.fileSizeBytes > 512000)) return false;
+    if (sizeFilter === 'UNDER_2MB' && (!item.fileSizeBytes || item.fileSizeBytes > 2097152)) return false;
+    if (sizeFilter === 'OVER_2MB' && (!item.fileSizeBytes || item.fileSizeBytes < 2097152)) return false;
+    return true;
+  });
+
+  if (sortOrder === 'RELEVANCE' && lowerQ) {
+    list.sort((a, b) => jsRelevanceScore(b, lowerQ) - jsRelevanceScore(a, lowerQ));
+  }
+  if (sortOrder === 'POPULARITY') list.sort((a, b) => (b.downloadCount || 0) - (a.downloadCount || 0));
+  if (sortOrder === 'TITLE_ASC') list.sort((a, b) => a.title.localeCompare(b.title));
+  if (sortOrder === 'SIZE_ASC') list.sort((a, b) => (a.fileSizeBytes || 9e12) - (b.fileSizeBytes || 9e12));
+  if (sortOrder === 'SIZE_DESC') list.sort((a, b) => (b.fileSizeBytes || 0) - (a.fileSizeBytes || 0));
+
+  const grid = document.getElementById('resultsGrid');
+  grid.innerHTML = '';
+  if (list.length === 0) {
+    grid.innerHTML = '<p style="color: var(--muted);">No matching EPUB results for current filters.</p>';
+    return;
+  }
+
+  list.forEach(item => {
+    const filename = safeFilename(item.title, item.formatLabel);
+    const dlHref = IS_EMBEDDED
+      ? '/api/download?url=' + encodeURIComponent(item.downloadUrl) + '&filename=' + encodeURIComponent(filename)
+      : item.downloadUrl;
+
+    const card = document.createElement('article');
+    card.className = 'book-card';
+    const coverHtml = item.coverUrl
+      ? '<img class="cover" src="' + item.coverUrl + '" alt="Book cover" onerror="this.style.display=\'none\'">'
+      : '<div class="cover-fallback">' + escapeHtml(item.title.slice(0, 36)) + '</div>';
+
+    card.innerHTML =
+      '<div class="book-top">' +
+        coverHtml +
+        '<div>' +
+          '<h3 class="book-title">' + escapeHtml(item.title) + '</h3>' +
+          '<p class="book-author">' + escapeHtml(item.author) + '</p>' +
+          '<div class="meta-pills">' +
+            '<span class="pill pill-source">' + escapeHtml(item.sourceName) + '</span>' +
+            '<span class="pill pill-format">' + escapeHtml(item.formatLabel) + '</span>' +
+            '<span class="pill pill-size">' + fmtBytes(item.fileSizeBytes) + '</span>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="origin-line">Origin: <a href="' + escapeAttr(item.originPageUrl) + '" target="_blank" rel="noopener">' + escapeHtml(item.originHost) + '</a></div>' +
+      '<div class="card-actions">' +
+        (IS_EMBEDDED
+          ? '<a class="btn btn-amber" href="' + escapeAttr(dlHref) + '" download="' + escapeAttr(filename) + '">Download EPUB</a>'
+          : '<button class="btn btn-amber" type="button" data-url="' + escapeAttr(dlHref) + '" data-filename="' + escapeAttr(filename) + '" onclick="downloadEpubFile(this)">Download EPUB</button>') +
+        '<a class="btn btn-outline" href="' + escapeAttr(item.originPageUrl) + '" target="_blank" rel="noopener">Source Page</a>' +
+      '</div>';
+    grid.appendChild(card);
+  });
+}
+
+const IS_IOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+async function downloadEpubFile(btn) {
+  const url = btn.dataset.url;
+  const filename = btn.dataset.filename || 'OpenFolio_Book.epub';
+  if (IS_IOS) {
+    window.location.assign(url);
+    return;
+  }
+  const originalText = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = 'Downloading…';
+  try {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const blob = await res.blob();
+    const objUrl = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = objUrl;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(objUrl), 5000);
+  } catch (_) {
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.target = '_blank';
+    a.rel = 'noopener';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  } finally {
+    btn.disabled = false;
+    btn.textContent = originalText;
+  }
+}
+
+function escapeHtml(str) {
+  return String(str || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+function escapeAttr(str) { return escapeHtml(str); }
+
+init();
+</script>
+</body>
+</html>
